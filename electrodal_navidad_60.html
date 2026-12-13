@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Electrodal Navidad</title>
+  <style>
+    :root {
+      --red: #a51d2d;
+      --green: #176b49;
+      --gold: #e7bd56;
+      --cream: #fff8e7;
+      --ink: #1f2933;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,.9) 0 2px, transparent 3px),
+        linear-gradient(135deg, #eef8ef, #fff1d5);
+      background-size: 38px 38px, auto;
+    }
+    .app { max-width: 980px; margin: auto; padding: 24px; }
+    header { text-align: center; margin-bottom: 20px; }
+    h1 { margin: 0; color: var(--red); font-size: clamp(2rem, 7vw, 4rem); }
+    h1 span { color: var(--green); }
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 3px solid var(--gold);
+      border-radius: 22px;
+      box-shadow: 0 12px 35px rgba(70, 45, 20, .16);
+      padding: 24px;
+    }
+    .hidden { display: none !important; }
+    .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; font-weight: bold; }
+    input, select {
+      width: 100%;
+      border: 2px solid #d9c99d;
+      border-radius: 10px;
+      padding: 12px;
+      font: inherit;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 20px;
+      background: var(--green);
+      color: white;
+      font: bold 1rem Georgia, serif;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #0d4932;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(3px); box-shadow: 0 2px 0 #0d4932; }
+    .secondary { background: var(--red); box-shadow: 0 5px 0 #741421; }
+    .gold { background: #b88724; box-shadow: 0 5px 0 #7d5917; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .scoreboard { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+    .player-chip {
+      min-width: 140px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--cream);
+      border: 2px solid #d9c99d;
+      text-align: center;
+    }
+    .player-chip.active { border-color: var(--green); background: #e6f5e9; }
+    .player-chip strong { display: block; color: var(--red); font-size: 1.25rem; }
+    .question-area { text-align: center; min-height: 240px; }
+    .turn { color: var(--green); font-size: 1.15rem; }
+    #timer {
+      display: inline-grid;
+      place-items: center;
+      width: 72px;
+      height: 72px;
+      border: 5px solid var(--gold);
+      border-radius: 50%;
+      font-size: 1.55rem;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    #question { min-height: 72px; font-size: clamp(1.35rem, 4vw, 2.15rem); margin: 12px auto; }
+    #answer { color: var(--green); font-size: 1.35rem; min-height: 30px; }
+    .status { text-align: center; color: #6b6251; }
+    .winner { text-align: center; }
+    .trophy { font-size: 7rem; line-height: 1; filter: drop-shadow(0 8px 6px rgba(0,0,0,.18)); }
+    #winnerName { color: var(--green); font-size: clamp(2rem, 8vw, 4rem); }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Electrodal <span>Navidad</span></h1>
+    </header>
+
+    <section id="setup" class="card">
+      <h2>Configurar jugadores</h2>
+      <div class="players" id="playerFields"></div>
+      <label style="max-width: 240px; margin-top: 16px">
+        Número de jugadores
+        <select id="playerCount">
+          <option value="2">2 jugadores</option>
+          <option value="3">3 jugadores</option>
+          <option value="4">4 jugadores</option>
+          <option value="5">5 jugadores</option>
+          <option value="6">6 jugadores</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button id="startBtn">Comenzar partida</button>
+      </div>
+    </section>
+
+    <section id="game" class="card hidden">
+      <div id="scoreboard" class="scoreboard"></div>
+      <div class="question-area">
+        <div class="turn" id="turnName"></div>
+        <div id="timer">60</div>
+        <h2 id="question"></h2>
+        <p id="answer"></p>
+      </div>
+      <div class="actions">
+        <button id="answerBtn" class="gold">Mostrar respuesta</button>
+        <button id="correctBtn">Acertó +1</button>
+        <button id="nextBtn" class="secondary">Siguiente turno</button>
+        <button id="endBtn" class="secondary">Terminar partida</button>
+      </div>
+    </section>
+
+    <section id="finish" class="card hidden">
+      <div class="winner">
+        <h2>¿Quién gana la partida?</h2>
+        <label style="max-width: 420px; margin: 12px auto">
+          Ganador
+          <select id="winnerSelect"></select>
+        </label>
+        <div class="actions">
+          <button id="winnerBtn" class="gold">Dar premio</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="trophy" class="card hidden">
+      <div class="winner">
+        <div class="trophy">🏆</div>
+        <h2 id="winnerName"></h2>
+        <p id="winnerScore"></p>
+        <div class="actions">
+          <button id="againBtn">Jugar otra vez</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const questions = [
+      ["¿Qué animal tiró del trineo de Santa Claus?", "Renos"],
+      ["¿Cómo se llama el reno nariz roja?", "Rudolph"],
+      ["¿Qué planta se usa para besarse en Navidad?", "El muérdago"],
+      ["¿Qué color se añade al rojo y verde para decorar?", "Dorado"],
+      ["¿Dónde vive Santa Claus?", "El Polo Norte"],
+      ["¿Cómo se llaman los ayudantes de Papá Noel?", "Elfos"],
+      ["¿Qué se deja a Papá Noel con galletas?", "Leche"],
+      ["¿Qué se cuelga en la chimenea?", "Calcetines o medias"],
+      ["¿Quién es el hombre verde que odia la Navidad?", "El Grinch"],
+      ["¿Qué canción comienza “Campana sobre campana”?", "Campana sobre campana"],
+      ["¿Qué fruta se pone tradicionalmente en el calcetín?", "Una naranja"],
+      ["¿Qué trae Melchor a Jesús?", "Oro"],
+      ["¿Qué trae Gaspar a Jesús?", "Incienso"],
+      ["¿Qué trae Baltasar a Jesús?", "Mirra"],
+      ["¿Cómo se llama la estrella que guía a los Reyes Magos?", "La estrella de Belén"],
+      ["¿Qué ciudad nació Jesús?", "Belén"],
+      ["¿Qué animal está junto al pesebre además del buey?", "El burro"],
+      ["¿Qué día celebramos Navidad?", "25 de diciembre"],
+      ["¿Qué día llegan los Reyes Magos?", "6 de enero"],
+      ["¿Cómo se llama la noche antes de Navidad?", "Nochebuena"],
+      ["¿Qué se pone en la punta del árbol?", "Una estrella o un ángel"],
+      ["¿Qué esfera decora el árbol?", "Bolas"],
+      ["¿Qué día se celebra en España la lotería de Navidad?", "22 de diciembre"],
+      ["¿Cómo se llama el premio gordo?", "El Gordo"],
+      ["¿Qué villancico repite “Arre burro arre”?", "Arre Borriquito"],
+      ["¿Qué villancico habla de un tambor?", "El tamborilero"],
+      ["¿Quién anunció a María que tendría a Jesús?", "El ángel Gabriel"],
+      ["¿Qué comió el Niño Jesús?", "Nada"],
+      ["¿Cómo se llama el padre adoptivo de Jesús?", "San José"],
+      ["¿Cómo se llama la madre de Jesús?", "La Virgen María"],
+      ["¿Qué hace sonar Papá Noel para viajar?", "Cascabeles"],
+      ["¿Qué lleva Papá Noel en la espalda?", "Un saco de regalos"],
+      ["¿Qué criatura acompaña al Grinch?", "Max"],
+      ["¿Qué película tiene al personaje de Jack Skellington?", "Pesadilla antes de Navidad"],
+      ["¿Qué muñeco se mueve cuando un adulto no mira?", "Frosty"],
+      ["¿Qué se construye con nieve?", "Un muñeco de nieve"],
+      ["¿Qué se lanza para jugar en invierno?", "Bolas de nieve"],
+      ["¿Qué bebida caliente lleva especias y leche?", "Ponche"],
+      ["¿Qué dulce se come en forma de bastón?", "Caramelo de menta"],
+      ["¿Qué pescado se come en Nochebuena en España?", "Pescado, gambas o marisco"],
+      ["¿Qué plato de cordero se come en Navidad?", "Asado de cordero"],
+      ["¿Qué postre contiene frutas y frutos secos?", "Turrón"],
+      ["¿Qué polvorón se prepara con almendra?", "Polvorón"],
+      ["¿Qué bebida española se sirve con churros?", "Chocolate caliente"],
+      ["¿Qué se come en uvas en Año Nuevo?", "Uvas"],
+      ["¿Cuántas campanadas se dan en Año Nuevo?", "Doce"],
+      ["¿Qué se desea al brindar?", "Feliz Año Nuevo"],
+      ["¿Qué mes viene después de diciembre?", "Enero"],
+      ["¿Qué estación empieza en invierno?", "Invierno"],
+      ["¿Qué tiempo hace normalmente en invierno?", "Frío"],
+      ["¿Qué cae de las nubes heladas?", "Nieve"],
+      ["¿Qué forman las llamas en el hogar?", "El fuego"],
+      ["¿Qué animal usa un caballo de mar durante Navidad?", "No existe"],
+      ["¿Qué usa Santa para entrar en casas sin chimenea?", "Llaves mágicas"],
+      ["¿Dónde guardan los nombres los elfos?", "En una lista"],
+      ["¿Qué tiene una lista de Papá Noel?", "Niños buenos y traviesos"],
+      ["¿Qué animal lleva cuernos decorados?", "Un reno"],
+      ["¿Qué se coloca bajo el árbol?", "Los regalos"],
+      ["¿Qué luces se usan en decoración?", "Luces navideñas"],
+      ["¿Qué saludo se dice en Navidad?", "Feliz Navidad"],
+      ["¿Qué pueblo visitó el hada madrina?", "Ninguno"]
+    ];
+
+    const playerCount = document.querySelector("#playerCount");
+    const playerFields = document.querySelector("#playerFields");
+    const setup = document.querySelector("#setup");
+    const game = document.querySelector("#game");
+    const finish = document.querySelector("#finish");
+    const trophy = document.querySelector("#trophy");
+    let players = [];
+    let currentPlayer = 0;
+    let questionIndex = 0;
+    let seconds = 60;
+    let timerId = null;
+
+    function renderPlayerFields() {
+      const count = Number(playerCount.value);
+      playerFields.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const label = document.createElement("label");
+        label.innerHTML = `Jugador ${i}<input class="player-name" maxlength="20" value="Jugador ${i}" aria-label="Nombre del jugador ${i}">`;
+        playerFields.appendChild(label);
+      }
+    }
+
+    function shuffled(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    function renderScoreboard() {
+      const board = document.querySelector("#scoreboard");
+      board.innerHTML = players.map((player, index) =>
+        `<div class="player-chip ${index === currentPlayer ? "active" : ""}">
+          ${player.name}<strong>${player.score}</strong>
+        </div>`
+      ).join("");
+    }
+
+    function showQuestion() {
+      clearInterval(timerId);
+      seconds = 60;
+      document.querySelector("#timer").textContent = seconds;
+      document.querySelector("#turnName").textContent = `Turno de ${players[currentPlayer].name}`;
+      document.querySelector("#question").textContent = questions[questionIndex][0];
+      document.querySelector("#answer").textContent = "";
+      renderScoreboard();
+      timerId = setInterval(() => {
+        seconds--;
+        document.querySelector("#timer").textContent = seconds;
+        if (seconds <= 0) {
+          clearInterval(timerId);
+          document.querySelector("#answer").textContent = `Tiempo terminado: ${questions[questionIndex][1]}`;
+        }
+      }, 1000);
+    }
+
+    playerCount.addEventListener("change", renderPlayerFields);
+
+    document.querySelector("#startBtn").addEventListener("click", () => {
+      players = [...document.querySelectorAll(".player-name")].map(input => ({
+        name: input.value.trim() || "Jugador",
+        score: 0
+      }));
+      questions.splice(0, questions.length, ...shuffled(questions));
+      questionIndex = 0;
+      currentPlayer = 0;
+      setup.classList.add("hidden");
+      game.classList.remove("hidden");
+      showQuestion();
+    });
+
+    document.querySelector("#answerBtn").addEventListener("click", () => {
+      clearInterval(timerId);
+      document.querySelector("#answer").textContent = `Respuesta: ${questions[questionIndex][1]}`;
+    });
+
+    document.querySelector("#correctBtn").addEventListener("click", () => {
+      players[currentPlayer].score++;
+      renderScoreboard();
+    });
+
+    document.querySelector("#nextBtn").addEventListener("click", () => {
+      questionIndex = (questionIndex + 1) % questions.length;
+      currentPlayer = (currentPlayer + 1) % players.length;
+      showQuestion();
+    });
+
+    document.querySelector("#endBtn").addEventListener("click", () => {
+      clearInterval(timerId);
+      game.classList.add("hidden");
+      finish.classList.remove("hidden");
+      const select = document.querySelector("#winnerSelect");
+      select.innerHTML = players.map((player, index) =>
+        `<option value="${index}">${player.name} (${player.score} puntos)</option>`
+      ).join("");
+    });
+
+    document.querySelector("#winnerBtn").addEventListener("click", () => {
+      const winner = players[Number(document.querySelector("#winnerSelect").value)];
+      finish.classList.add("hidden");
+      trophy.classList.remove("hidden");
+      document.querySelector("#winnerName").textContent = `¡${winner.name} gana!`;
+      document.querySelector("#winnerScore").textContent = `${winner.score} respuestas acertadas`;
+    });
+
+    document.querySelector("#againBtn").addEventListener("click", () => {
+      trophy.classList.add("hidden");
+      setup.classList.remove("hidden");
+      renderPlayerFields();
+    });
+
+    renderPlayerFields();
+  </script>
+</body>
+</html>
